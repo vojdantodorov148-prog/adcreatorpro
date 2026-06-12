@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() { return request.auth != null; }
+    function isDocOwner() { return isAuthenticated() && request.auth.uid == resource.data.userId; }
+    function isAdmin() {
+      return isAuthenticated() &&
+        request.auth.token.email == "vojdantodorov148@gmail.com" &&
+        request.auth.token.email_verified == true;
+    }
+
+    // Campaigns: each user owns their own.
+    match /campaigns/{campaignId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.name is string && request.resource.data.name.size() > 0 &&
+        request.resource.data.createdAt is timestamp;
+      allow update: if isDocOwner() && request.resource.data.userId == resource.data.userId;
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    // Ad styles: SHARED across the team. Anyone signed in can read; only the admin can write.
+    match /adStyles/{styleId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}

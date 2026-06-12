@@ -1,0 +1,15 @@
+# Netlify configuration
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+# SPA fallback so client-side routing / refresh works
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Functions run on Node 18+ (global fetch available)
+[functions]
+  node_bundler = "esbuild"
